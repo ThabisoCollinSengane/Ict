@@ -1,6 +1,7 @@
 # P128 — When EURUSD and GBPUSD pull apart, does the gap close? (EURGBP, and AUDNZD the same way)
 
-Status: APPROVED 2026-12-23 (trader, as written) — building
+Status: APPROVED 2026-12-23 (trader, as written) — DONE 2026-12-23: both sides FAILED on 2010-25, 2026 not read, audit CLEAN
+Correction after the run: section 7's power table is wrong. Real trades vary ~0.84R each, not 0.52R, so a true 15% effect would clear rule 1 only ~7% of the time (audit estimate). No rule was changed.
 Author: spec-writer · Approved by: trader (2026-12-23; Q1 multi-day dropped, Q2 use the assumed spreads 1.5 / 2.0 pips and say so, Q3 crosses judged together)
 
 **Four words used throughout:**
