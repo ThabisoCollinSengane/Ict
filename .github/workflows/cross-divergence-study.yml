@@ -1,0 +1,79 @@
+name: P128 cross-divergence study — does the EURUSD/GBPUSD (AUDUSD/NZDUSD) gap close?
+
+# research/specs/P128_cross_divergence.md (approved 2026-12-23). Pure price on HistData M1, 2010-2025.
+# 2026 IS THE HOLDOUT: it is not downloaded here and the script does not open it.
+# Order: selftest -> coverage + trade counts (stops here if the coverage rule fails) -> random-walk
+# nulls -> planted effect -> 2010-25. Each step stops the run if it fails; the real run also
+# refuses to score unless the null and planted checks passed with this version of the script.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["claude/algorithm-ict-2022-alignment-9kkLi"]
+    paths:
+      - ".github/workflows/cross-divergence-study.yml"
+      - "scripts/cross_divergence_study.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cross-divergence-study
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      NO_PUSH: "1"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - name: Download M1 2010-2025 (no 2026)
+        run: |
+          P="EURUSD GBPUSD AUDUSD NZDUSD EURGBP AUDNZD"
+          for i in 1 2 3; do      # finished files are skipped, so a retry only fetches what failed
+            python scripts/fetch_histdata.py --years $(seq 2010 2025) --pairs $P --dest /tmp/hd > /tmp/fetch.log 2>&1 && break
+            sleep 30
+          done
+          tail -110 /tmp/fetch.log
+          python scripts/prepare_histdata.py /tmp/hd --dest data/histdata 2>&1 | tail -120
+          ls -la data/histdata
+      - name: Study
+        run: |
+          set -eo pipefail
+          rm -f data/cross_divergence_report.md data/cross_divergence_null.md data/cross_divergence_power.md \
+                data/cross_divergence_checks.json data/cross_divergence_trades.csv
+          {
+            echo "## selftest"
+            python scripts/cross_divergence_study.py --selftest
+            echo "## coverage and counts"
+            python scripts/cross_divergence_study.py --counts
+            echo "## nulls"
+            python scripts/cross_divergence_study.py --null
+            echo "## planted effect"
+            python scripts/cross_divergence_study.py --power
+            echo "## 2010-25"
+            python scripts/cross_divergence_study.py
+          } 2>&1 | tee data/cross_divergence_console.txt
+      - name: Commit
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in report.md null.md power.md checks.json trades.csv console.txt; do
+            [ -f "data/cross_divergence_$f" ] && git add -f "data/cross_divergence_$f"
+          done
+          git diff --cached --quiet && exit 0
+          git commit -m "P128 cross-divergence study [$(date -u +%F)]"
+          for i in 1 2 3 4 5; do
+            git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((i*7))
+          done
+          exit 1
