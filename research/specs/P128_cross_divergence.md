@@ -1,7 +1,7 @@
 # P128 — When EURUSD and GBPUSD pull apart, does the gap close? (EURGBP, and AUDNZD the same way)
 
-Status: DRAFT 2026-12-23 — awaiting trader approval
-Author: spec-writer · Approved by: —
+Status: APPROVED 2026-12-23 (trader, as written) — building
+Author: spec-writer · Approved by: trader (2026-12-23; Q1 multi-day dropped, Q2 use the assumed spreads 1.5 / 2.0 pips and say so, Q3 crosses judged together)
 
 **Four words used throughout:**
 - **Gap:** how much further one pair has moved than its sister since the day's start.
@@ -181,5 +181,3 @@ real trade count, stretch and cost BEFORE any profit figure is computed.
    screenshot before the run. If they are above 1.5 and 2.0 pips, the real ones replace them before any result is seen.
    Without one, the run uses the assumed figures and says so.
 3. **Judge the two crosses together, with each also needing to be positive?** Recommended: yes. Apart, neither has enough trades.
-
-Ready for approval.
